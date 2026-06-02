@@ -254,14 +254,23 @@ class WatchProgressRepositoryImpl @Inject constructor(
         val episodeRuntimeMs = episodeMeta?.runtimeMs ?: 0L
         val runtimeMs = episodeRuntimeMs.takeIf { it > 0 } ?: metadata.runtimeMs
 
+        val resolvedDuration = if (progress.duration > 0) progress.duration
+                               else if (runtimeMs > 0) runtimeMs
+                               else progress.duration
+
+        val resolvedPosition = if (progress.position <= 0L && progress.progressPercent != null && resolvedDuration > 0L) {
+            (resolvedDuration * (progress.progressPercent / 100f)).toLong()
+        } else {
+            progress.position
+        }
+
         return progress.copy(
             name = if (shouldOverrideName) metadata.name ?: progress.name else progress.name,
             poster = progress.poster ?: metadata.poster,
             backdrop = backdrop,
             logo = progress.logo ?: metadata.logo,
-            duration = if (progress.duration > 0) progress.duration
-                       else if (runtimeMs > 0) runtimeMs
-                       else progress.duration,
+            position = resolvedPosition,
+            duration = resolvedDuration,
             episodeTitle = progress.episodeTitle ?: episodeMeta?.title
         )
     }
